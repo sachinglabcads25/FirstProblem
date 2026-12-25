@@ -13,13 +13,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function errorCode(error: unknown): string {
-  return isRecord(error) && typeof error.code === "string" ? error.code : "";
+  const code = isRecord(error) && typeof error.code === "string" ? error.code : "";
+  return code.match(/^[A-Za-z0-9._/-]{1,80}$/)?.[0] ?? "";
 }
 
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   const app = getFirebaseAdminApp();
   const db = getFirestoreAdmin();
-  if (!app || !db) return NextResponse.json({ error: "Firebase server configuration is unavailable." }, { status: 503 });
+  if (!app || !db) {
+    console.error("Firebase Admin configuration unavailable for registration");
+    return NextResponse.json({ error: "Firebase server configuration is unavailable." }, { status: 503 });
+  }
   const identity = await verifyBearerToken(request);
   if (!identity) return NextResponse.json({ error: "Verify your mobile number before creating an account." }, { status: 401 });
   const registrationLimit = await consumeRateLimit(db, "account-registration", identity.uid, 5, 60 * 60 * 1000);
@@ -52,7 +56,12 @@ export async function POST(request: Request) {
   let firebaseUser;
   try {
     firebaseUser = await auth.getUser(identity.uid);
-  } catch {
+  } catch (error) {
+    const code = errorCode(error);
+    if (code !== "auth/user-not-found") {
+      console.error("Could not verify Firebase account for registration", code || "unknown");
+      return NextResponse.json({ error: "Could not verify your Firebase account. Please try again." }, { status: 503 });
+    }
     return NextResponse.json({ error: "Your Firebase account could not be verified." }, { status: 401 });
   }
   if (firebaseUser.disabled || !firebaseUser.phoneNumber || normalizeIndianPhone(firebaseUser.phoneNumber) !== phone) {
@@ -189,4 +198,13 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ user: { uid: identity.uid, role, displayName, email, phone } }, { status: 201 });
+}
+
+export async function POST(request: Request) {
+  try {
+    return await handlePost(request);
+  } catch (error) {
+    console.error("Account registration failed", errorCode(error) || "unknown");
+    return NextResponse.json({ error: "Could not create your account. Please try again shortly." }, { status: 500 });
+  }
 }

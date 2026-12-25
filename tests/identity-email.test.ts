@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createEmailOtp,
   matchesEmailOtp,
@@ -32,6 +32,29 @@ describe("email identity helpers", () => {
       expect(missing).toEqual(["EMAIL_OTP_HASH_SECRET (32+ characters)", "RESEND_API_KEY", "EMAIL_FROM"]);
       expect(emailOtpConfigurationError(missing)).not.toContain("test");
     } finally {
+      for (const key of keys) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    }
+  });
+
+  it("requires explicit Firebase Admin service-account settings in production", () => {
+    const keys = [
+      "FIREBASE_ADMIN_PROJECT_ID",
+      "FIREBASE_ADMIN_CLIENT_EMAIL",
+      "FIREBASE_ADMIN_PRIVATE_KEY",
+    ] as const;
+    const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+    try {
+      vi.stubEnv("NODE_ENV", "production");
+      for (const key of keys) delete process.env[key];
+      const missing = missingEmailOtpConfiguration({ firestoreAvailable: false, deliveryRequired: false });
+      expect(missing).toContain("FIREBASE_ADMIN_PROJECT_ID");
+      expect(missing).toContain("FIREBASE_ADMIN_CLIENT_EMAIL");
+      expect(missing).toContain("FIREBASE_ADMIN_PRIVATE_KEY");
+    } finally {
+      vi.unstubAllEnvs();
       for (const key of keys) {
         if (previous[key] === undefined) delete process.env[key];
         else process.env[key] = previous[key];

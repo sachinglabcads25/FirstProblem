@@ -39,8 +39,8 @@ Set the variables in Vercel Project Settings → Environment Variables before bu
 | `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | Public | Optional Analytics configuration |
 | `NEXT_PUBLIC_USE_FIREBASE_EMULATORS` | Public | Set `false` in Preview/Production; only `true` for local emulators |
 | `FIREBASE_ADMIN_PROJECT_ID` | Server secret/config | Required; same Firebase project as the web config |
-| `FIREBASE_ADMIN_CLIENT_EMAIL` | Server secret | Required with private-key credential mode |
-| `FIREBASE_ADMIN_PRIVATE_KEY` | Server secret | Required with client email; store escaped newlines as `\n` |
+| `FIREBASE_ADMIN_CLIENT_EMAIL` | Server secret | Required on Vercel |
+| `FIREBASE_ADMIN_PRIVATE_KEY` | Server secret | Required on Vercel with client email; store escaped newlines as `\n` |
 | `RESEND_API_KEY` | Server secret | Required for real email OTP delivery |
 | `EMAIL_FROM` | Server config | Required; sender verified with Resend |
 | `EMAIL_OTP_HASH_SECRET` | Server secret | Required; at least 32 random characters |
@@ -53,7 +53,7 @@ Set the variables in Vercel Project Settings → Environment Variables before bu
 | `FIRESTORE_EMULATOR_HOST` | Development only | Leave unset in Vercel |
 | `FIREBASE_AUTH_EMULATOR_HOST` | Development only | Leave unset in Vercel |
 
-The current Vercel Admin SDK setup expects service-account credentials through the three `FIREBASE_ADMIN_*` variables above. Do not put a service-account JSON file in the repository. The public Firebase web API key is intended for browser configuration; it is not authorization. `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is not used by the current app and is not listed as a required setting.
+Vercel must have all three service-account values (`FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, and `FIREBASE_ADMIN_PRIVATE_KEY`); the Admin SDK's local/Google-hosted Application Default Credentials fallback is intentionally not used in production. Do not put a service-account JSON file in the repository. The public Firebase web API key is intended for browser configuration; it is not authorization. `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is not used by the current app and is not listed as a required setting.
 
 ## 3. Firebase project configuration
 

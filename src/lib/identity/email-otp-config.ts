@@ -12,7 +12,17 @@ export function missingEmailOtpConfiguration({ firestoreAvailable, deliveryRequi
     if (!process.env.RESEND_API_KEY?.trim()) missing.push("RESEND_API_KEY");
     if (!process.env.EMAIL_FROM?.trim()) missing.push("EMAIL_FROM");
   }
-  if (!firestoreAvailable) missing.push("FIREBASE_ADMIN_PROJECT_ID and Firebase Admin credentials/ADC");
+  if (!firestoreAvailable) {
+    if (process.env.NODE_ENV === "production") {
+      const missingAdmin: string[] = [];
+      if (!process.env.FIREBASE_ADMIN_PROJECT_ID?.trim()) missingAdmin.push("FIREBASE_ADMIN_PROJECT_ID");
+      if (!process.env.FIREBASE_ADMIN_CLIENT_EMAIL?.trim()) missingAdmin.push("FIREBASE_ADMIN_CLIENT_EMAIL");
+      if (!process.env.FIREBASE_ADMIN_PRIVATE_KEY?.trim()) missingAdmin.push("FIREBASE_ADMIN_PRIVATE_KEY");
+      missing.push(...(missingAdmin.length > 0 ? missingAdmin : ["Firebase Admin Firestore connection"]));
+    } else {
+      missing.push("FIREBASE_ADMIN_PROJECT_ID and Firebase Admin credentials/ADC");
+    }
+  }
   return missing;
 }
 

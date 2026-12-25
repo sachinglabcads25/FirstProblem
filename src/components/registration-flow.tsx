@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, UserRound } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { normalizeIndianPhone } from "@/lib/identity/phone";
+import { postRegistrationJson } from "@/lib/identity/registration-api";
 import { LocationSelector } from "@/components/location/LocationSelector";
 import type { IndianLocationDraft } from "@/types/location";
 
@@ -21,20 +22,6 @@ function firebasePhoneError(error: unknown): string {
   if (code === "auth/invalid-phone-number") return "Enter a valid Indian mobile number.";
   if (code === "auth/operation-not-allowed") return "Phone sign-in is not enabled for this Firebase project.";
   return error instanceof Error ? error.message : "Phone verification could not be completed.";
-}
-
-async function postJson(path: string, body: unknown, token?: string) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-  const payload = await response.json() as { error?: string; retryAfterSeconds?: number };
-  if (!response.ok) throw new Error(payload.error ?? "The request could not be completed.");
-  return payload;
 }
 
 function validEmail(value: string): boolean {
@@ -101,7 +88,7 @@ export function RegistrationFlow({ initialRole = "customer" }: { initialRole?: "
   async function sendEmailCode() {
     const normalizedEmail = email.trim().toLowerCase();
     if (!validEmail(normalizedEmail)) throw new Error("Enter a valid email address.");
-    await postJson("/api/auth/email-otp/request", { email: normalizedEmail });
+    await postRegistrationJson("/api/auth/email-otp/request", { email: normalizedEmail });
     setEmailCodeSent(true);
     setEmailVerified(false);
     setEmailResendAt(Date.now() + 60_000);
@@ -109,7 +96,7 @@ export function RegistrationFlow({ initialRole = "customer" }: { initialRole?: "
   }
 
   async function verifyEmailCode() {
-    await postJson("/api/auth/email-otp/verify", { email: email.trim().toLowerCase(), code: emailCode });
+    await postRegistrationJson("/api/auth/email-otp/verify", { email: email.trim().toLowerCase(), code: emailCode });
     setEmailVerified(true);
     setStatus("Email address verified.");
   }
@@ -149,7 +136,7 @@ export function RegistrationFlow({ initialRole = "customer" }: { initialRole?: "
     if (!user || !phone || user.phoneNumber !== phone || !emailVerified || !phoneVerified) {
       throw new Error("Complete both email and mobile verification before creating your account.");
     }
-    const payload = await postJson("/api/auth/register", {
+    const payload = await postRegistrationJson("/api/auth/register", {
       role,
       displayName: name.trim(),
       email: email.trim().toLowerCase(),

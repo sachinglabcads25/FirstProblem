@@ -5,7 +5,7 @@ import { hashEmail, matchesEmailOtp, normalizeEmail } from "@/lib/identity/email
 import { emailOtpConfigurationError, missingEmailOtpConfiguration } from "@/lib/identity/email-otp-config";
 import { clientAddress, consumeRateLimit, rateLimitedResponse } from "@/lib/security/rate-limit";
 
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   let value: Record<string, unknown>;
   try {
     const body: unknown = await request.json();
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
   const db = getFirestoreAdmin();
   const missingConfiguration = missingEmailOtpConfiguration({ firestoreAvailable: Boolean(db), deliveryRequired: false });
   if (missingConfiguration.length > 0 || !secret || !db) {
+    console.error("Email OTP verification configuration unavailable", missingConfiguration);
     return NextResponse.json({ error: emailOtpConfigurationError(missingConfiguration) }, { status: 503 });
   }
 
@@ -64,4 +65,16 @@ export async function POST(request: Request) {
   if (result === "expired") return NextResponse.json({ error: "That verification code has expired. Request a new one." }, { status: 410 });
   if (result === "used") return NextResponse.json({ error: "This verification has already been used." }, { status: 409 });
   return NextResponse.json({ error: "No active verification code was found. Request a new one." }, { status: 404 });
+}
+
+export async function POST(request: Request) {
+  try {
+    return await handlePost(request);
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
+      ? error.code.match(/^[A-Za-z0-9._/-]{1,80}$/)?.[0] ?? "unknown"
+      : "unknown";
+    console.error("Email OTP verification failed", code);
+    return NextResponse.json({ error: "Email verification is temporarily unavailable. Please try again shortly." }, { status: 503 });
+  }
 }

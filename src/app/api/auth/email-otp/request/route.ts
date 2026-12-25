@@ -20,7 +20,7 @@ function activeWindow(snapshot: FirebaseFirestore.DocumentSnapshot, now: number)
   return { startedAt: Timestamp.fromMillis(now), count: 0 };
 }
 
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   let value: Record<string, unknown>;
   try {
     const body: unknown = await request.json();
@@ -33,11 +33,12 @@ export async function POST(request: Request) {
   if (!email) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
 
   const secret = process.env.EMAIL_OTP_HASH_SECRET;
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
   const db = getFirestoreAdmin();
   const missingConfiguration = missingEmailOtpConfiguration({ firestoreAvailable: Boolean(db), deliveryRequired: true });
   if (missingConfiguration.length > 0 || !secret || !apiKey?.trim() || !from?.trim() || !db) {
+    console.error("Email OTP request configuration unavailable", missingConfiguration);
     return NextResponse.json({ error: emailOtpConfigurationError(missingConfiguration) }, { status: 503 });
   }
 
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
       }),
       signal: AbortSignal.timeout(8_000),
     });
+    if (!delivery.ok) console.error("Email OTP delivery returned an unsuccessful status", delivery.status);
     delivered = delivery.ok;
   } catch {
     console.error("Email OTP delivery request failed.");
@@ -111,4 +113,16 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ sent: true, expiresInSeconds: 300, resendAfterSeconds: 60 });
+}
+
+export async function POST(request: Request) {
+  try {
+    return await handlePost(request);
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
+      ? error.code.match(/^[A-Za-z0-9._/-]{1,80}$/)?.[0] ?? "unknown"
+      : "unknown";
+    console.error("Email OTP request failed", code);
+    return NextResponse.json({ error: "Email verification is temporarily unavailable. Please try again shortly." }, { status: 503 });
+  }
 }

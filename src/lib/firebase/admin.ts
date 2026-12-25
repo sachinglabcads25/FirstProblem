@@ -13,13 +13,13 @@ export function getFirebaseAdminApp(): App | null {
   if (cachedApp !== undefined) return cachedApp;
   const existing = getApps()[0];
   if (existing) return (cachedApp = existing);
-  const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replaceAll("\\n", "\n");
+  const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replaceAll("\\n", "\n").trim();
   const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (projectId && clientEmail && privateKey) {
     cachedApp = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }), projectId, storageBucket });
-  } else if (projectId) {
+  } else if (projectId && process.env.NODE_ENV !== "production") {
     cachedApp = initializeApp({ projectId, storageBucket });
   } else {
     cachedApp = null;

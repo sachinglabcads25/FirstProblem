@@ -177,6 +177,25 @@ runApiTests("secure registration API", () => {
     }
   });
 
+  it("returns a JSON error and removes the OTP challenge when Resend rejects delivery", async () => {
+    const db = getFirestoreAdmin();
+    if (!db) throw new Error("Firebase Firestore emulator configuration is unavailable.");
+    const email = `resend-failure-${randomUUID()}@example.test`;
+    const challengeRef = db.collection("emailOtpChallenges").doc(hashEmail(email));
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("provider unavailable", { status: 503 })));
+
+    try {
+      const response = await request(requestEmailOtp, { email }, { "x-real-ip": randomUUID() });
+      expect(response.status).toBe(502);
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect(await response.json()).toMatchObject({ error: expect.stringContaining("Could not send") });
+      expect((await challengeRef.get()).exists).toBe(false);
+    } finally {
+      vi.stubGlobal("fetch", originalFetch);
+    }
+  });
+
   it("invalidates expired codes and locks a challenge after five incorrect attempts", async () => {
     const db = getFirestoreAdmin();
     if (!db) throw new Error("Firebase emulator configuration is unavailable.");
