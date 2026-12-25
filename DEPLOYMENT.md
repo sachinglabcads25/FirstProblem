@@ -2,7 +2,7 @@
 
 ## 1. Local setup
 
-Use Node.js 22 or newer and npm. In the project root:
+Use Node.js 22.12.0 or newer and npm. In the project root:
 
 ```powershell
 npm ci
@@ -68,7 +68,7 @@ Vercel must have all three service-account values (`FIREBASE_ADMIN_PROJECT_ID`, 
 ## 4. GitHub and Vercel
 
 1. Create a private GitHub repository and add the source, `package-lock.json`, Firebase rules/indexes, and docs. Check `.gitignore` and verify `.env.local`, credentials, `node_modules`, `.next`, and local configuration are excluded. This workspace currently has no Git metadata, so it cannot verify the remote or inspect repository history.
-2. Import that repository into Vercel. Select the repository root as the project root; use the detected Next.js framework, `npm ci` installation, and `npm run build` build command. The project uses Next.js 16.5.3 and Node 22+.
+2. Import that repository into Vercel. Select the repository root as the project root; use the detected Next.js framework, `npm ci` installation, and `npm run build` build command. The project uses Next.js 16.5.3 and requires Node.js 22.12.0 or newer.
 3. Configure Preview and Production Firebase projects separately where possible. Add all required environment values to each appropriate Vercel scope. Public Firebase settings are build-time values; redeploy after changing them.
 4. Keep emulator variables unset and set `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=false` in Vercel.
 5. Deploy a Preview first, then verify auth, email OTP, phone reCAPTCHA/SMS, profile and image upload, provider approval, search, favourites, booking workflows, and completed-booking review moderation against staging data.
